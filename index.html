@@ -1,0 +1,1084 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>叮噹情緒雷達偵探局 🔍</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Microsoft JhengHei', 'PingFang HK', 'Heiti TC', sans-serif;
+    background: linear-gradient(135deg, #e3f2fd 0%, #fff9c4 50%, #ffe0b2 100%);
+    min-height: 100vh;
+    padding: 15px;
+    color: #333;
+  }
+
+  .container {
+    max-width: 1200px;
+    margin: 0 auto;
+    background: white;
+    border-radius: 25px;
+    padding: 25px;
+    box-shadow: 0 15px 50px rgba(26, 154, 219, 0.2);
+    border: 4px solid #1a9adb;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 20px;
+    padding-bottom: 15px;
+    border-bottom: 3px dashed #1a9adb;
+  }
+
+  header h1 {
+    color: #1a9adb;
+    font-size: 2em;
+    margin-bottom: 5px;
+  }
+
+  header p {
+    color: #666;
+    font-size: 1em;
+  }
+
+  .main {
+    display: grid;
+    grid-template-columns: 400px 1fr;
+    gap: 25px;
+  }
+
+  @media (max-width: 900px) {
+    .main { grid-template-columns: 1fr; }
+  }
+
+  /* ===== LEFT: Thermometer visualization ===== */
+  .visual-section {
+    background: linear-gradient(180deg, #f0f8ff 0%, #fffbe6 100%);
+    border-radius: 20px;
+    padding: 20px;
+    text-align: center;
+    border: 3px solid #90caf9;
+    position: relative;
+  }
+
+  .doraemon-container {
+    width: 160px;
+    height: 160px;
+    margin: 0 auto 10px;
+    position: relative;
+  }
+
+  .doraemon-container svg {
+    width: 100%;
+    height: 100%;
+    transition: transform 0.3s;
+  }
+
+  .doraemon-container.shake svg {
+    animation: shake 0.4s infinite;
+  }
+
+  @keyframes shake {
+    0%, 100% { transform: translateX(0) rotate(0); }
+    25% { transform: translateX(-3px) rotate(-2deg); }
+    75% { transform: translateX(3px) rotate(2deg); }
+  }
+
+  .score-box {
+    background: white;
+    border-radius: 20px;
+    padding: 10px;
+    margin: 10px 0;
+    border: 3px solid #1a9adb;
+  }
+
+  .score-display {
+    font-size: 3.5em;
+    font-weight: 900;
+    color: #1a9adb;
+    line-height: 1;
+    transition: color 0.4s;
+  }
+
+  .score-display .max { font-size: 0.4em; color: #999; }
+
+  .zone-label {
+    font-size: 1.2em;
+    font-weight: bold;
+    padding: 8px 20px;
+    border-radius: 20px;
+    display: inline-block;
+    margin-top: 8px;
+    transition: all 0.4s;
+  }
+
+  /* Thermometer */
+  .thermometer-wrapper {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    margin-top: 15px;
+  }
+
+  .thermometer {
+    width: 70px;
+    height: 320px;
+    background: linear-gradient(180deg, #fff 0%, #f0f0f0 100%);
+    border: 4px solid #333;
+    border-radius: 40px 40px 50% 50%;
+    position: relative;
+    overflow: hidden;
+    box-shadow: inset 3px 0 5px rgba(0,0,0,0.1);
+  }
+
+  .thermometer-bulb {
+    position: absolute;
+    bottom: -10px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 90px;
+    height: 90px;
+    background: #f44336;
+    border: 4px solid #333;
+    border-radius: 50%;
+    z-index: 2;
+  }
+
+  .thermometer-fill {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(to top, 
+      #f44336 0%, 
+      #ff9800 20%, 
+      #ffeb3b 40%, 
+      #8bc34a 70%, 
+      #4fc3f7 100%);
+    background-size: 100% 500%;
+    background-position: 0 100%;
+    transition: height 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+    border-radius: 0;
+  }
+
+  .thermometer-marks {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+
+  .thermometer-marks .mark {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: rgba(0,0,0,0.3);
+  }
+
+  .thermometer-labels {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 320px;
+    font-weight: bold;
+    font-size: 0.85em;
+    color: #555;
+  }
+
+  .thermometer-labels span {
+    position: relative;
+    padding-left: 8px;
+  }
+
+  .thermometer-labels .zone-100 { color: #c62828; }
+  .thermometer-labels .zone-80 { color: #ef6c00; }
+  .thermometer-labels .zone-60 { color: #f9a825; }
+  .thermometer-labels .zone-40 { color: #558b2f; }
+  .thermometer-labels .zone-20 { color: #0277bd; }
+  .thermometer-labels .zone-0 { color: #01579b; }
+
+  /* ===== RIGHT: Interactive panels ===== */
+  .interaction-section {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  .card {
+    background: white;
+    border-radius: 15px;
+    padding: 18px;
+    border: 2px solid #e0e0e0;
+    transition: all 0.3s;
+  }
+
+  .card h3 {
+    color: #1a9adb;
+    margin-bottom: 10px;
+    font-size: 1.1em;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Scenario card */
+  .scenario-card {
+    background: linear-gradient(135deg, #fff9c4 0%, #fff3e0 100%);
+    border-color: #ffc107;
+  }
+
+  .scenario-text {
+    font-size: 1.15em;
+    line-height: 1.6;
+    padding: 12px;
+    background: white;
+    border-radius: 10px;
+    min-height: 60px;
+    border-left: 5px solid #ffc107;
+  }
+
+  .scenario-buttons {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+
+  .btn {
+    padding: 10px 18px;
+    border: none;
+    border-radius: 20px;
+    background: #1a9adb;
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 0.95em;
+    transition: all 0.2s;
+    font-family: inherit;
+  }
+
+  .btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(26, 154, 219, 0.4);
+  }
+
+  .btn:active { transform: translateY(0); }
+
+  .btn-warm { background: #ff6b6b; }
+  .btn-cool { background: #4caf50; }
+  .btn-custom { background: #9c27b0; }
+
+  /* Body signals */
+  .signals-card { border-color: #f48fb1; }
+
+  .signal-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 10px;
+  }
+
+  @media (max-width: 600px) {
+    .signal-grid { grid-template-columns: repeat(2, 1fr); }
+  }
+
+  .signal-btn {
+    padding: 12px 8px;
+    border: 3px solid #e0e0e0;
+    border-radius: 12px;
+    background: white;
+    cursor: pointer;
+    font-size: 0.9em;
+    font-family: inherit;
+    transition: all 0.2s;
+    text-align: center;
+    font-weight: 600;
+  }
+
+  .signal-btn:hover { border-color: #f48fb1; }
+
+  .signal-btn.active {
+    background: linear-gradient(135deg, #fff176, #ffb74d);
+    border-color: #f57c00;
+    transform: scale(1.05);
+    box-shadow: 0 4px 12px rgba(245, 124, 0, 0.3);
+  }
+
+  .signal-btn .emoji {
+    font-size: 1.5em;
+    display: block;
+    margin-bottom: 3px;
+  }
+
+  /* Score slider */
+  .slider-card { border-color: #90caf9; }
+
+  .slider-container {
+    padding: 10px 5px;
+  }
+
+  input[type="range"] {
+    width: 100%;
+    height: 25px;
+    -webkit-appearance: none;
+    background: linear-gradient(to right, 
+      #4fc3f7 0%, 
+      #8bc34a 20%, 
+      #ffeb3b 40%, 
+      #ff9800 70%, 
+      #f44336 100%);
+    border-radius: 15px;
+    outline: none;
+    cursor: pointer;
+  }
+
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 35px;
+    height: 35px;
+    background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 50 50'><circle cx='25' cy='25' r='22' fill='%231a9adb' stroke='white' stroke-width='4'/><text x='25' y='32' font-size='22' text-anchor='middle' fill='white' font-weight='bold'>🔍</text></svg>");
+    background-size: cover;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+  }
+
+  input[type="range"]::-moz-range-thumb {
+    width: 35px;
+    height: 35px;
+    background: #1a9adb;
+    border: 4px solid white;
+    border-radius: 50%;
+    cursor: pointer;
+    box-shadow: 0 3px 10px rgba(0,0,0,0.3);
+  }
+
+  .slider-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 5px;
+    font-size: 0.85em;
+    color: #666;
+  }
+
+  /* Coping tools */
+  .tools-card {
+    border-color: #81c784;
+    background: linear-gradient(135deg, #f1f8e9 0%, #e8f5e9 100%);
+  }
+
+  .tools-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 10px;
+    margin-top: 10px;
+  }
+
+  .tool-btn {
+    padding: 15px 10px;
+    border: 3px solid #1a9adb;
+    border-radius: 15px;
+    background: white;
+    cursor: pointer;
+    font-size: 1em;
+    font-weight: bold;
+    font-family: inherit;
+    transition: all 0.2s;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .tool-btn:hover {
+    background: #1a9adb;
+    color: white;
+    transform: scale(1.05);
+  }
+
+  .tool-btn .tool-emoji {
+    font-size: 2em;
+    display: block;
+    margin-bottom: 5px;
+  }
+
+  .tool-btn .cooling {
+    font-size: 0.75em;
+    color: #1a9adb;
+    font-weight: normal;
+  }
+
+  .tool-btn:hover .cooling { color: white; }
+
+  .tool-btn.activated {
+    animation: pulse 0.5s;
+    background: #4caf50;
+    color: white;
+    border-color: #388e3c;
+  }
+
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.15); }
+  }
+
+  /* Message feed */
+  .message-feed {
+    min-height: 50px;
+    max-height: 120px;
+    overflow-y: auto;
+    background: #f5f5f5;
+    border-radius: 10px;
+    padding: 10px;
+    margin-top: 10px;
+    font-size: 0.9em;
+  }
+
+  .message {
+    padding: 6px 10px;
+    margin-bottom: 5px;
+    border-radius: 8px;
+    animation: slideIn 0.4s;
+  }
+
+  .message.praise {
+    background: linear-gradient(135deg, #c8e6c9, #a5d6a7);
+    border-left: 4px solid #2e7d32;
+  }
+
+  .message.warning {
+    background: linear-gradient(135deg, #ffccbc, #ffab91);
+    border-left: 4px solid #d84315;
+  }
+
+  .message.info {
+    background: linear-gradient(135deg, #bbdefb, #90caf9);
+    border-left: 4px solid #1565c0;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateX(-20px); }
+    to { opacity: 1; transform: translateX(0); }
+  }
+
+  /* Popup celebration */
+  .popup-overlay {
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.5);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    z-index: 1000;
+  }
+
+  .popup-overlay.active { display: flex; }
+
+  .popup {
+    background: white;
+    padding: 30px;
+    border-radius: 25px;
+    max-width: 400px;
+    text-align: center;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+    animation: popIn 0.5s;
+    border: 5px solid #1a9adb;
+  }
+
+  @keyframes popIn {
+    0% { transform: scale(0) rotate(-20deg); }
+    60% { transform: scale(1.1) rotate(5deg); }
+    100% { transform: scale(1) rotate(0); }
+  }
+
+  .popup h2 {
+    color: #1a9adb;
+    margin-bottom: 15px;
+    font-size: 1.5em;
+  }
+
+  .popup p {
+    margin-bottom: 20px;
+    line-height: 1.5;
+  }
+
+  /* Custom scenario input */
+  .custom-input {
+    display: none;
+    margin-top: 10px;
+    gap: 8px;
+  }
+
+  .custom-input.visible { display: flex; }
+
+  .custom-input input {
+    flex: 1;
+    padding: 10px;
+    border: 2px solid #ce93d8;
+    border-radius: 10px;
+    font-family: inherit;
+    font-size: 1em;
+  }
+
+  /* Teacher tips collapsible */
+  .teacher-tips {
+    margin-top: 20px;
+    padding: 15px;
+    background: #fce4ec;
+    border-radius: 15px;
+    border: 2px dashed #e91e63;
+  }
+
+  .teacher-tips summary {
+    cursor: pointer;
+    font-weight: bold;
+    color: #c2185b;
+    font-size: 1.1em;
+    padding: 5px;
+  }
+
+  .teacher-tips[open] summary {
+    margin-bottom: 10px;
+  }
+
+  .teacher-tips ul {
+    padding-left: 25px;
+    line-height: 1.8;
+  }
+
+  .reset-bar {
+    text-align: center;
+    margin-top: 15px;
+  }
+
+  /* Steam animation for furious state */
+  .steam {
+    position: absolute;
+    top: -10px;
+    font-size: 1.5em;
+    animation: steamRise 1.5s infinite;
+    opacity: 0;
+  }
+
+  @keyframes steamRise {
+    0% { transform: translateY(0); opacity: 0; }
+    30% { opacity: 1; }
+    100% { transform: translateY(-40px); opacity: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+
+  <header>
+    <h1>🔍 叮噹情緒雷達偵探局 🔍</h1>
+    <p>每一個小變化都抓得到，你就是最厲害的偵探！</p>
+  </header>
+
+  <div class="main">
+
+    <!-- ===== LEFT: Visual ===== -->
+    <div class="visual-section">
+      <div class="doraemon-container" id="doraemonContainer">
+        <div class="steam" id="steam1" style="left: 20%;">💨</div>
+        <div class="steam" id="steam2" style="left: 60%; animation-delay: 0.5s;">💨</div>
+        <svg id="doraemonFace" viewBox="0 0 200 200"></svg>
+      </div>
+
+      <div class="score-box">
+        <div class="score-display">
+          <span id="currentScore">10</span><span class="max">/100</span>
+        </div>
+        <div class="zone-label" id="zoneLabel" style="background: #bbdefb; color: #01579b;">
+          😌 清涼平靜
+        </div>
+      </div>
+
+      <div class="thermometer-wrapper">
+        <div class="thermometer">
+          <div class="thermometer-marks">
+            <div class="mark" style="bottom: 20%;"></div>
+            <div class="mark" style="bottom: 40%;"></div>
+            <div class="mark" style="bottom: 60%;"></div>
+            <div class="mark" style="bottom: 80%;"></div>
+          </div>
+          <div class="thermometer-fill" id="thermometerFill" style="height: 10%;"></div>
+          <div class="thermometer-bulb"></div>
+        </div>
+        <div class="thermometer-labels">
+          <span class="zone-100">🔴 100 爆炸</span>
+          <span class="zone-80">🟠 80 極熱</span>
+          <span class="zone-60">🟡 60 煩躁</span>
+          <span class="zone-40">🟢 40 微溫</span>
+          <span class="zone-20">🔵 20 清涼</span>
+          <span class="zone-0">💧 0 平靜</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== RIGHT: Interactions ===== -->
+    <div class="interaction-section">
+
+      <!-- Scenario -->
+      <div class="card scenario-card">
+        <h3>🎬 情境劇場（老師來操作）</h3>
+        <div class="scenario-text" id="scenarioText">
+          一切都很平靜～叮噹剛剛吃完一個美味的銅鑼燒，心情很好！
+        </div>
+        <div class="scenario-buttons">
+          <button class="btn btn-cool" onclick="nextScenario('cool')">😊 開心事件</button>
+          <button class="btn btn-warm" onclick="nextScenario('warm')">😤 煩人事件</button>
+          <button class="btn btn-custom" onclick="toggleCustom()">✏️ 老師自訂</button>
+        </div>
+        <div class="custom-input" id="customInput">
+          <input type="text" id="customText" placeholder="輸入自己的情境...">
+          <button class="btn btn-custom" onclick="applyCustom()">套用</button>
+        </div>
+      </div>
+
+      <!-- Body Signals -->
+      <div class="card signals-card">
+        <h3>🔎 身體訊號偵測（學生來做偵探）</h3>
+        <p style="color: #666; font-size: 0.9em; margin-bottom: 5px;">
+          你現在有沒有感覺到這些變化？點一下來標記！
+        </p>
+        <div class="signal-grid">
+          <button class="signal-btn" data-signal="eyes" data-val="8">
+            <span class="emoji">👀</span>眼睛睜大
+          </button>
+          <button class="signal-btn" data-signal="fist" data-val="12">
+            <span class="emoji">✊</span>拳頭握緊
+          </button>
+          <button class="signal-btn" data-signal="heart" data-val="10">
+            <span class="emoji">💓</span>心跳加速
+          </button>
+          <button class="signal-btn" data-signal="breath" data-val="15">
+            <span class="emoji">😤</span>呼吸急促
+          </button>
+          <button class="signal-btn" data-signal="face" data-val="10">
+            <span class="emoji">🔥</span>面紅耳熱
+          </button>
+          <button class="signal-btn" data-signal="teeth" data-val="12">
+            <span class="emoji">😬</span>咬緊牙齒
+          </button>
+          <button class="signal-btn" data-signal="tight" data-val="8">
+            <span class="emoji">🤐</span>肩膀繃緊
+          </button>
+          <button class="signal-btn" data-signal="shake" data-val="10">
+            <span class="emoji">🫨</span>身體發抖
+          </button>
+          <button class="signal-btn" data-signal="sweat" data-val="6">
+            <span class="emoji">💧</span>手心出汗
+          </button>
+        </div>
+      </div>
+
+      <!-- Score Slider -->
+      <div class="card slider-card">
+        <h3>🎚️ 情緒指針（你現在幾多分？）</h3>
+        <div class="slider-container">
+          <input type="range" min="0" max="100" value="10" id="scoreSlider">
+          <div class="slider-labels">
+            <span>0 平靜</span>
+            <span>50 中等</span>
+            <span>100 爆炸</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Coping Tools -->
+      <div class="card tools-card">
+        <h3>🛠️ 叮噹的冷靜道具（幫指針降溫！）</h3>
+        <div class="tools-grid">
+          <button class="tool-btn" data-cooling="15" onclick="useTool(this, '深呼吸')">
+            <span class="tool-emoji">🧘</span>
+            深呼吸 ×3
+            <span class="cooling">-15分</span>
+          </button>
+          <button class="tool-btn" data-cooling="12" onclick="useTool(this, '數到十')">
+            <span class="tool-emoji">🔢</span>
+            1...到...10
+            <span class="cooling">-12分</span>
+          </button>
+          <button class="tool-btn" data-cooling="18" onclick="useTool(this, '壓力球')">
+            <span class="tool-emoji">🎾</span>
+            按壓力球
+            <span class="cooling">-18分</span>
+          </button>
+          <button class="tool-btn" data-cooling="22" onclick="useTool(this, '冷靜角')">
+            <span class="tool-emoji">🏠</span>
+            去冷靜角
+            <span class="cooling">-22分</span>
+          </button>
+        </div>
+
+        <div class="message-feed" id="messageFeed">
+          <div class="message info">💬 偵探日誌會在這裡顯示你的紀錄～</div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="reset-bar">
+    <button class="btn" onclick="resetAll()" style="background: #607d8b;">🔄 重新開始</button>
+  </div>
+
+  <!-- Teacher Tips -->
+  <details class="teacher-tips">
+    <summary>👩‍🏫 老師小貼士（點一下展開）</summary>
+    <ul>
+      <li><b>第一階段（0-20 分）：</b>讓學生感受「平靜的叮噹」，建立基線。可以問：「身體鬆鬆的，是什麼感覺？」</li>
+      <li><b>第二階段（20-50 分）：關鍵階段</b>！引導學生偵測「隱形墨水」——微小的身體變化。重點讚賞「你抓到了！」</li>
+      <li><b>第三階段（50-80 分）：</b>在學生快忍不住之前，立刻鼓勵他使用道具，感受「指針降下來」的成功經驗。</li>
+      <li><b>第四階段（80-100 分）：</b>不是懲罰區，而是「需要立刻離場求助」的警戒區。讓學生明白：每次道具使用後指針下降，就是他正在控制自己！</li>
+      <li><b>🌟 肯定「發現」而非「結果」：</b>只要學生能說出「我 37 分，因為我手指在抖」，就大力讚賞他「抓到了身體訊號」——這是自我覺察的第一步。</li>
+      <li><b>📝 事後回顧（Debriefing）：</b>學生冷靜後，用這工具一起重演剛才的事件，問：「你覺得從幾多分開始不舒服？」</li>
+    </ul>
+  </details>
+
+</div>
+
+<!-- Celebration Popup -->
+<div class="popup-overlay" id="popupOverlay" onclick="closePopup()">
+  <div class="popup" id="popupContent">
+    <h2 id="popupTitle">🎉 太厲害了！</h2>
+    <p id="popupMessage">你成功抓到身體的訊號！</p>
+    <button class="btn" onclick="closePopup()">繼續偵查</button>
+  </div>
+</div>
+
+<script>
+// ============ DORAEMON FACE SVG (5 states) ============
+function getDoraemonSVG(temp) {
+  // Base: round blue head, white face, red nose, black eyes, whiskers
+  const bodyColor = temp >= 80 ? '#ff5252' : temp >= 60 ? '#ffab91' : '#1a9adb';
+  const faceColor = temp >= 60 ? '#ffebee' : 'white';
+
+  let eyes, mouth, extras = '';
+
+  if (temp <= 20) {
+    // HAPPY
+    eyes = `
+      <ellipse cx="80" cy="72" rx="13" ry="16" fill="white" stroke="#222" stroke-width="2"/>
+      <ellipse cx="120" cy="72" rx="13" ry="16" fill="white" stroke="#222" stroke-width="2"/>
+      <circle cx="83" cy="75" r="4.5" fill="#222"/>
+      <circle cx="117" cy="75" r="4.5" fill="#222"/>
+      <circle cx="84" cy="73" r="1.5" fill="white"/>
+      <circle cx="118" cy="73" r="1.5" fill="white"/>`;
+    mouth = `<path d="M 65 125 Q 100 155 135 125" fill="none" stroke="#222" stroke-width="3.5" stroke-linecap="round"/>
+             <path d="M 70 128 Q 100 148 130 128 Q 100 145 70 128" fill="#ff8a80" opacity="0.4"/>`;
+    extras = `<text x="155" y="135" font-size="22">🥞</text>`;
+  } else if (temp <= 40) {
+    // ALERT / NEUTRAL
+    eyes = `
+      <ellipse cx="80" cy="72" rx="13" ry="17" fill="white" stroke="#222" stroke-width="2"/>
+      <ellipse cx="120" cy="72" rx="13" ry="17" fill="white" stroke="#222" stroke-width="2"/>
+      <circle cx="82" cy="72" r="5" fill="#222"/>
+      <circle cx="118" cy="72" r="5" fill="#222"/>`;
+    mouth = `<path d="M 75 128 Q 100 135 125 128" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>`;
+    extras = `<text x="40" y="55" font-size="16">❓</text>`;
+  } else if (temp <= 60) {
+    // WORRIED
+    eyes = `
+      <ellipse cx="80" cy="75" rx="13" ry="15" fill="white" stroke="#222" stroke-width="2"/>
+      <ellipse cx="120" cy="75" rx="13" ry="15" fill="white" stroke="#222" stroke-width="2"/>
+      <circle cx="80" cy="78" r="5" fill="#222"/>
+      <circle cx="120" cy="78" r="5" fill="#222"/>
+      <path d="M 65 55 Q 80 50 95 55" fill="none" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>
+      <path d="M 105 55 Q 120 50 135 55" fill="none" stroke="#222" stroke-width="2.5" stroke-linecap="round"/>`;
+    mouth = `<path d="M 75 135 Q 100 125 125 135" fill="none" stroke="#222" stroke-width="3" stroke-linecap="round"/>`;
+    extras = `<path d="M 155 65 Q 160 80 155 90 Q 150 80 155 65 Z" fill="#4fc3f7" stroke="#0277bd" stroke-width="1.5"/>
+              <ellipse cx="35" cy="105" rx="12" ry="6" fill="#ff8a80" opacity="0.5"/>
+              <ellipse cx="165" cy="105" rx="12" ry="6" fill="#ff8a80" opacity="0.5"/>`;
+  } else if (temp <= 80) {
+    // ANGRY
+    eyes = `
+      <path d="M 65 65 L 95 75 L 65 80 Z" fill="#222"/>
+      <path d="M 135 65 L 105 75 L 135 80 Z" fill="#222"/>
+      <circle cx="82" cy="76" r="3" fill="white"/>
+      <circle cx="118" cy="76" r="3" fill="white"/>`;
+    mouth = `<path d="M 70 135 Q 100 115 130 135" fill="white" stroke="#222" stroke-width="3" stroke-linejoin="round"/>
+             <line x1="80" y1="125" x2="80" y2="132" stroke="#222" stroke-width="2"/>
+             <line x1="95" y1="120" x2="95" y2="128" stroke="#222" stroke-width="2"/>
+             <line x1="110" y1="120" x2="110" y2="128" stroke="#222" stroke-width="2"/>
+             <line x1="120" y1="125" x2="120" y2="132" stroke="#222" stroke-width="2"/>`;
+    extras = `<ellipse cx="40" cy="100" rx="15" ry="8" fill="#ff5252" opacity="0.6"/>
+              <ellipse cx="160" cy="100" rx="15" ry="8" fill="#ff5252" opacity="0.6"/>
+              <text x="25" y="45" font-size="20">💢</text>
+              <text x="155" y="45" font-size="20">💢</text>`;
+  } else {
+    // FURIOUS
+    eyes = `
+      <path d="M 60 62 L 95 78 M 60 78 L 95 62" stroke="#222" stroke-width="4" stroke-linecap="round"/>
+      <path d="M 105 62 L 140 78 M 105 78 L 140 62" stroke="#222" stroke-width="4" stroke-linecap="round"/>`;
+    mouth = `<ellipse cx="100" cy="135" rx="25" ry="18" fill="#c62828" stroke="#222" stroke-width="3"/>
+             <ellipse cx="100" cy="140" rx="15" ry="8" fill="#880e4f"/>
+             <path d="M 78 125 L 82 130 L 86 125 L 90 130 L 94 125 L 98 130 L 102 125 L 106 130 L 110 125 L 114 130 L 118 125 L 122 130" fill="none" stroke="white" stroke-width="2"/>`;
+    extras = `<ellipse cx="40" cy="100" rx="18" ry="10" fill="#c62828"/>
+              <ellipse cx="160" cy="100" rx="18" ry="10" fill="#c62828"/>
+              <text x="15" y="40" font-size="24">💢</text>
+              <text x="160" y="40" font-size="24">💢</text>
+              <text x="85" y="30" font-size="20">🔥</text>`;
+  }
+
+  return `
+    <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg">
+      <!-- Head -->
+      <circle cx="100" cy="100" r="90" fill="${bodyColor}" stroke="#0d47a1" stroke-width="3"/>
+      <!-- Face -->
+      <ellipse cx="100" cy="118" rx="72" ry="62" fill="${faceColor}"/>
+      <!-- Eyes -->
+      ${eyes}
+      <!-- Nose -->
+      <circle cx="100" cy="98" r="9" fill="#d32f2f" stroke="#222" stroke-width="2"/>
+      <circle cx="97" cy="95" r="3" fill="#ffcdd2"/>
+      <!-- Vertical line nose to mouth -->
+      <line x1="100" y1="107" x2="100" y2="125" stroke="#222" stroke-width="2"/>
+      <!-- Whiskers -->
+      <line x1="45" y1="100" x2="72" y2="107" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+      <line x1="45" y1="115" x2="72" y2="115" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+      <line x1="45" y1="130" x2="72" y2="123" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+      <line x1="155" y1="100" x2="128" y2="107" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+      <line x1="155" y1="115" x2="128" y2="115" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+      <line x1="155" y1="130" x2="128" y2="123" stroke="#222" stroke-width="2" stroke-linecap="round"/>
+      <!-- Mouth -->
+      ${mouth}
+      <!-- Collar (red band) -->
+      <rect x="30" y="175" width="140" height="12" fill="#d32f2f" stroke="#222" stroke-width="2"/>
+      <!-- Bell -->
+      <circle cx="100" cy="192" r="10" fill="#fbc02d" stroke="#222" stroke-width="2"/>
+      <line x1="92" y1="192" x2="108" y2="192" stroke="#222" stroke-width="1.5"/>
+      <circle cx="100" cy="196" r="2" fill="#222"/>
+      <!-- Extras -->
+      ${extras}
+    </svg>
+  `;
+}
+
+// ============ STATE ============
+let currentTemp = 10;
+let activeSignals = new Set();
+let scenarioHistory = [];
+
+const coolScenarios = [
+  "🍡 叮噹收到一大盒銅鑼燒，慢慢品嚐，超級滿足～",
+  "📚 靜香邀請你一起去圖書館看書，很開心！",
+  "🌳 下課了，跟大雄一起去公園散步，太陽暖暖的。",
+  "🎵 聽著自己最喜歡的歌，哼著歌做功課。",
+  "🤗 老師今天誇獎了你：「你進步好多！」",
+  "🌈 完成了一個很難的任務，覺得自己好棒！",
+];
+
+const warmScenarios = [
+  "😣 大雄不小心碰跌了你很喜歡的筆。",
+  "📢 旁邊的同學一直大聲講話，很難專心。",
+  "😩 功課突然變得好難，不知道怎樣做。",
+  "😤 胖虎一直在你旁邊唱走音的歌！",
+  "😡 大雄竟然把你最後一個銅鑼燒吃掉了！",
+  "🔥 小夫取笑你，說你做得不好。",
+  "💥 胖虎搶走了你的百寶袋，還不還給你！",
+  "😭 媽媽要你立刻停止玩，去做功課。",
+  "🫨 有人弄亂了你剛剛整理好的書包。",
+];
+
+let coolIdx = 0, warmIdx = 0;
+
+// ============ ZONE LOGIC ============
+function getZone(temp) {
+  if (temp <= 20) return { label: '😌 清涼平靜', color: '#bbdefb', text: '#01579b' };
+  if (temp <= 40) return { label: '🙂 微溫舒服', color: '#c8e6c9', text: '#2e7d32' };
+  if (temp <= 60) return { label: '😐 開始煩躁', color: '#fff9c4', text: '#f57f17' };
+  if (temp <= 80) return { label: '😠 極度憤怒', color: '#ffccbc', text: '#d84315' };
+  return { label: '🔥 快要爆炸', color: '#ffcdd2', text: '#b71c1c' };
+}
+
+// ============ UPDATE UI ============
+function updateDisplay() {
+  // Clamp
+  currentTemp = Math.max(0, Math.min(100, Math.round(currentTemp)));
+
+  // Score
+  document.getElementById('currentScore').textContent = currentTemp;
+
+  // Thermometer fill
+  document.getElementById('thermometerFill').style.height = currentTemp + '%';
+
+  // Zone label
+  const zone = getZone(currentTemp);
+  const label = document.getElementById('zoneLabel');
+  label.textContent = zone.label;
+  label.style.background = zone.color;
+  label.style.color = zone.text;
+
+  // Doraemon face
+  document.getElementById('doraemonFace').outerHTML = 
+    `<svg id="doraemonFace" viewBox="0 0 200 200">${getDoraemonSVG(currentTemp).match(/<svg[^>]*>([\s\S]*)<\/svg>/)[1]}</svg>`;
+
+  // Shake and steam when furious
+  const container = document.getElementById('doraemonContainer');
+  const steam1 = document.getElementById('steam1');
+  const steam2 = document.getElementById('steam2');
+  if (currentTemp >= 80) {
+    container.classList.add('shake');
+    steam1.style.opacity = '1';
+    steam2.style.opacity = '1';
+  } else {
+    container.classList.remove('shake');
+    steam1.style.opacity = '0';
+    steam2.style.opacity = '0';
+  }
+
+  // Sync slider
+  document.getElementById('scoreSlider').value = currentTemp;
+
+  // Score color
+  const scoreEl = document.getElementById('currentScore');
+  scoreEl.style.color = zone.text;
+}
+
+// ============ MESSAGE FEED ============
+function addMessage(text, type = 'info') {
+  const feed = document.getElementById('messageFeed');
+  const msg = document.createElement('div');
+  msg.className = 'message ' + type;
+  msg.textContent = text;
+  feed.insertBefore(msg, feed.firstChild);
+
+  // Keep only last 5
+  while (feed.children.length > 5) {
+    feed.removeChild(feed.lastChild);
+  }
+}
+
+// ============ SIGNAL DETECTION ============
+document.querySelectorAll('.signal-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    const signal = btn.dataset.signal;
+    const val = parseInt(btn.dataset.val);
+
+    if (activeSignals.has(signal)) {
+      // Deactivate
+      activeSignals.delete(signal);
+      btn.classList.remove('active');
+      currentTemp -= val;
+      addMessage(`🔍 訊號消失了：${btn.textContent.trim().replace(/.*?([\u4e00-\u9fa5].+)/, '$1')}`, 'info');
+    } else {
+      // Activate
+      activeSignals.add(signal);
+      btn.classList.add('active');
+      currentTemp += val;
+      const signalName = btn.textContent.trim().replace(/.*?([\u4e00-\u9fa5].+)/, '$1');
+      addMessage(`✨ 太厲害了！你抓到身體訊號：「${signalName}」！指針 +${val}`, 'praise');
+
+      // Celebrate first detection in a low zone (early catching)
+      if (currentTemp < 50 && activeSignals.size === 1) {
+        showPopup('🎉 超棒的偵察！', `你在 ${currentTemp} 分的時候就抓到了身體訊號！這就是「捕捉 1% 的變化」——你已經比昨天的自己更厲害了！`);
+      }
+    }
+    updateDisplay();
+  });
+});
+
+// ============ SLIDER ============
+document.getElementById('scoreSlider').addEventListener('input', (e) => {
+  currentTemp = parseInt(e.target.value);
+  updateDisplay();
+});
+
+// ============ SCENARIO ============
+function nextScenario(type) {
+  let text;
+  if (type === 'cool') {
+    text = coolScenarios[coolIdx % coolScenarios.length];
+    coolIdx++;
+    currentTemp -= Math.floor(Math.random() * 10) + 8;
+    addMessage(`🌊 情境改變：心情變好了一點`, 'info');
+  } else {
+    text = warmScenarios[warmIdx % warmScenarios.length];
+    warmIdx++;
+    const increment = Math.floor(Math.random() * 15) + 10;
+    currentTemp += increment;
+    addMessage(`🔥 情境改變：有些煩人的事發生了`, 'warning');
+
+    // Warn if approaching red zone
+    if (currentTemp >= 75 && currentTemp < 85) {
+      setTimeout(() => {
+        addMessage(`⚠️ 警報！指針已經很高了，快用道具幫叮噹冷靜！`, 'warning');
+      }, 500);
+    }
+  }
+
+  document.getElementById('scenarioText').textContent = text;
+  updateDisplay();
+}
+
+function toggleCustom() {
+  document.getElementById('customInput').classList.toggle('visible');
+}
+
+function applyCustom() {
+  const text = document.getElementById('customText').value.trim();
+  if (text) {
+    document.getElementById('scenarioText').textContent = text;
+    document.getElementById('customText').value = '';
+    addMessage(`📝 老師新增了一個情境`, 'info');
+  }
+}
+
+// ============ COPING TOOLS ============
+function useTool(btn, toolName) {
+  const cooling = parseInt(btn.dataset.cooling);
+  const beforeTemp = currentTemp;
+  currentTemp -= cooling;
+  btn.classList.add('activated');
+
+  setTimeout(() => btn.classList.remove('activated'), 600);
+
+  addMessage(`🛠️ 使用道具「${toolName}」！指針從 ${beforeTemp} 降到 ${Math.max(0, currentTemp)}！`, 'praise');
+
+  updateDisplay();
+
+  // Celebrate successful de-escalation from red zone
+  if (beforeTemp >= 70 && currentTemp < 60) {
+    showPopup('🏆 叮噹攔截成功！', `你在 ${beforeTemp} 分的時候用了「${toolName}」，成功讓指針降到 ${currentTemp} 分！你沒有讓憤怒跳到 100 分，你就是真正的偵探！`);
+  }
+}
+
+// ============ POPUP ============
+function showPopup(title, message) {
+  document.getElementById('popupTitle').textContent = title;
+  document.getElementById('popupMessage').textContent = message;
+  document.getElementById('popupOverlay').classList.add('active');
+}
+
+function closePopup() {
+  document.getElementById('popupOverlay').classList.remove('active');
+}
+
+// ============ RESET ============
+function resetAll() {
+  currentTemp = 10;
+  activeSignals.clear();
+  document.querySelectorAll('.signal-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById('scenarioText').textContent = "一切都很平靜～叮噹剛剛吃完一個美味的銅鑼燒，心情很好！";
+  document.getElementById('messageFeed').innerHTML = '<div class="message info">💬 偵探日誌會在這裡顯示你的紀錄～</div>';
+  coolIdx = 0;
+  warmIdx = 0;
+  updateDisplay();
+  addMessage('🔄 重新開始偵查！', 'info');
+}
+
+// ============ INIT ============
+updateDisplay();
+addMessage('🔍 歡迎來到叮噹情緒雷達偵探局！', 'info');
+</script>
+
+</body>
+</html>
